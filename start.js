@@ -4,6 +4,7 @@ import { chromium, devices } from 'playwright';
 
 const __dirname = import.meta.dirname;
 const url = 'https://aistudio.google.com/prompts/new_chat';
+const selector = "ms-prompt-box textarea";
 
 
 //launchPersistentContext is used to
@@ -14,12 +15,47 @@ const context = await chromium.launchPersistentContext('browser_profile', {
   //LIST OF ALL CHROME ARGS : https://peter.sh/experiments/chromium-command-line-switches/
   args: ['--disable-blink-features=AutomationControlled', '--enable-automation'], //disables automation detection when log in google
   headless: false, //runs the browser in a visible ui
-  baseURL: url
 });
 
 
 const page = context.pages()[0]; //pages() returns all opened tabs that belongs in the context
 await page.goto(url);
+
+async function loadPrompts() {
+    const prompts = fs.readFileSync('prompts.txt', {encoding: "utf-8"})
+    const lines = prompts.split("\r\n")
+
+    const promptlist = []; //finished or final prompts
+    let building = "" //the prompt thats being built right now
+
+
+    //The weird /^\d+ thingy is called regex and im still new to it
+    lines.forEach((line) => {
+
+        //Asks does this line start with a number and a dot? meaning a is it a new prompt?
+        if (/^\d+\./.test(line)) {
+
+            //check for empty line
+            if (building.trim() !== ""){
+                promptlist.push(building.trim())
+            }
+
+            building = line.replace(/^\d+\./, "") + '\n'
+        } else {
+            //the line doesnt start with a number and dot, which means its part of the same prompt
+            building += line + '\n'
+        }
+    })
+    
+    if (building.trim() !== ""){
+        promptlist.push(building.trim())
+    }
+
+
+    return promptlist;
+} 
+
+console.log(await loadPrompts())
 
 await page.waitForTimeout(30000);
 
