@@ -4,7 +4,7 @@ import { chromium, devices } from 'playwright';
 
 const __dirname = import.meta.dirname;
 const url = 'https://aistudio.google.com/prompts/new_chat';
-const selector = "ms-prompt-box textarea";
+const selector = 'ms-prompt-box textarea';
 
 
 //launchPersistentContext is used to
@@ -17,37 +17,54 @@ const context = await chromium.launchPersistentContext('browser_profile', {
   headless: false, //runs the browser in a visible ui
 });
 
-
 const page = context.pages()[0]; //pages() returns all opened tabs that belongs in the context
 await page.goto(url);
 
+function isLoggedIn(){
+    const host = new URL(page.url()).hostname;
+    
+    if (host === new URL(url).hostname) {
+        return true
+    } else {
+        return false
+    }
+}
+
+if (isLoggedIn() === false){
+    console.log('please log in in order to continue');
+    console.log('waiting for user to log in..');
+    await page.waitForURL(`https://aistudio.google.com/**`, {timeout: 5*60*1000}); //stops the program if the user isn't logged in after 5 minutes
+}
+
+console.log('User logged in')
+
 async function loadPrompts() {
-    const prompts = fs.readFileSync('prompts.txt', {encoding: "utf-8"})
-    const lines = prompts.split("\r\n")
+    const prompts = fs.readFileSync('prompts.txt', {encoding: 'utf-8'})
+    const lines = prompts.split('\r\n')
 
     const promptlist = []; //finished or final prompts
-    let building = "" //the prompt thats being built right now
+    let building = '' //the prompt thats being built right now
 
 
     //The weird /^\d+ thingy is called regex and im still new to it
     lines.forEach((line) => {
 
-        //Asks does this line start with a number and a dot? meaning a is it a new prompt?
+        //Asks does this line start with a number and a dot? meaning is it a new prompt?
         if (/^\d+\./.test(line)) {
 
             //check for empty line
-            if (building.trim() !== ""){
+            if (building.trim() !== ''){
                 promptlist.push(building.trim())
             }
 
-            building = line.replace(/^\d+\./, "") + '\n'
+            building = line.replace(/^\d+\./, '') + '\n'
         } else {
             //the line doesnt start with a number and dot, which means its part of the same prompt
             building += line + '\n'
         }
     })
     
-    if (building.trim() !== ""){
+    if (building.trim() !== ''){
         promptlist.push(building.trim())
     }
 
@@ -55,11 +72,3 @@ async function loadPrompts() {
     return promptlist;
 } 
 
-console.log(await loadPrompts())
-
-await page.waitForTimeout(30000);
-
-// appendFile('prompt.txt', 'test', (err) => {
-//   if (err) throw err;
-//   console.log('The 'prompts' were appended to prompt.txt!');
-// });
