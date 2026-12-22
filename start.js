@@ -68,18 +68,33 @@ async function loadPrompts() {
         promptlist.push(building.trim())
     }
 
-
     return promptlist;
 } 
 
 loadPrompts();
 
-
-async function promptInsert(){
-    await page.locator('.cdk-textarea-autosize').fill('Could you answer with 1 word? any')
-
-    await page.keyboard.press('Control+Enter')
+async function wait(ms) {
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            resolve()
+        }, ms)
+    })
 }
 
-await promptInsert();
+async function promptInsert(prompt){
+    await page.locator('.cdk-textarea-autosize').fill(prompt);
+    await page.keyboard.press('Control+Enter');
+}
+
+async function promptInsertLoop(){
+    const prompts = await loadPrompts();
+    const waitTime = 5*1000
+
+    for (const prompt of prompts) {
+        await promptInsert(prompt);
+        await wait(waitTime)
+    }
+}
+
+await promptInsertLoop();
 
