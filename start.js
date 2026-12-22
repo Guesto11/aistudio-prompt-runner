@@ -72,3 +72,14 @@ async function loadPrompts() {
     return promptlist;
 } 
 
+loadPrompts();
+
+
+async function promptInsert(){
+    await page.locator('.cdk-textarea-autosize').fill('Could you answer with 1 word? any')
+
+    await page.keyboard.press('Control+Enter')
+}
+
+await promptInsert();
+
