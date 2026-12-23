@@ -1,6 +1,8 @@
 import fs from 'fs';
 import { appendFile } from 'node:fs';
 import { chromium, devices } from 'playwright';
+import { parseArgs } from 'node:util';
+import { type } from 'node:os';
 
 const __dirname = import.meta.dirname;
 const url = 'https://aistudio.google.com/prompts/new_chat';
@@ -73,6 +75,7 @@ async function loadPrompts() {
 
 loadPrompts();
 
+
 async function wait(ms) {
     return new Promise((resolve) => {
         setTimeout(() => {
@@ -81,6 +84,24 @@ async function wait(ms) {
     })
 }
 
+function getWaitTime(){
+  // parseArgs looks at what is typed in the terminal (like --wait 45)
+  // and gives back an object. I only want the "values" part of it,
+  // so { values } picks that out
+  const { values } = parseArgs({
+    options: {
+      // "wait" is an option that comes in as text
+      // if I don't type --wait, it uses '60'
+      wait: { type: 'string', default: '60' },
+    },
+  });
+
+  //parseInt() because waitTime accepts int
+  return parseInt(values.wait);
+}
+
+
+
 async function promptInsert(prompt){
     await page.locator('.cdk-textarea-autosize').fill(prompt);
     await page.keyboard.press('Control+Enter');
@@ -88,13 +109,13 @@ async function promptInsert(prompt){
 
 async function promptInsertLoop(){
     const prompts = await loadPrompts();
-    const waitTime = 5*1000
+    const waitTime = getWaitTime();
+    console.log(waitTime)
 
     for (const prompt of prompts) {
         await promptInsert(prompt);
-        await wait(waitTime)
+        await wait(waitTime);
     }
 }
 
 await promptInsertLoop();
-
