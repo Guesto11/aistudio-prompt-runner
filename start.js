@@ -109,8 +109,7 @@ async function promptInsert(prompt){
 
 async function promptInsertLoop(){
     const prompts = await loadPrompts();
-    const waitTime = getWaitTime();
-    console.log(waitTime)
+    const waitTime = getWaitTime() * 1000;
 
     for (const prompt of prompts) {
         await promptInsert(prompt);
