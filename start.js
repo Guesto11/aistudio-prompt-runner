@@ -76,7 +76,7 @@ async function loadPrompts() {
 loadPrompts();
 
 
-async function wait(ms) {
+async function sleep(ms) {
     return new Promise((resolve) => {
         setTimeout(() => {
             resolve()
@@ -109,12 +109,18 @@ async function promptInsert(prompt){
 
 async function promptInsertLoop(){
     const prompts = await loadPrompts();
-    const waitTime = getWaitTime() * 1000;
+    const waitTime = getWaitTime();
+    
+    //Loop for position
+    for (let i = 0; i < prompts.length; i++) {
+        console.log(`Inserting prompt... ${i + 1}/${prompts.length}`)
+        await promptInsert(prompts[i])
 
-    for (const prompt of prompts) {
-        await promptInsert(prompt);
-        await wait(waitTime);
+        for (let w = waitTime; w > 0; w--){
+            process.stdout.write(`\rWaiting ${w}s`);
+            await sleep(1000);
+        }
     }
 }
-
 await promptInsertLoop();
+
